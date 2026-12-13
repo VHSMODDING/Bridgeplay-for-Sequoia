@@ -71,7 +71,7 @@ for (const form of Object.keys(FORMS)) {
   // The value is the name wine gives the library, which is lower case, and the label is
   // the name in the list the reader picks from.
   const backends = nodes('').find(x => x.type === 'Dropdown').props.rgOptions;
-  t.ok(backends.map(o => o.label).join(',') === 'Automatic,D3DMetal,DXMT,DXVK,WineD3D,dgVoodoo2 (old DirectX 8 and 9, Glide games)',
+  t.ok(backends.map(o => o.label).join(',') === 'Automatic,D3DMetal,DXMT,DXVK,WineD3D,dgVoodoo2',
        `the backends name themselves (${backends.map(o => o.label).join(',')})`);
   t.ok(backends.map(o => o.data).join(',') === ',d3dmetal,dxmt,dxvk,wined3d,dgvoodoo',
        'the backend values stay as the tool reads them');
