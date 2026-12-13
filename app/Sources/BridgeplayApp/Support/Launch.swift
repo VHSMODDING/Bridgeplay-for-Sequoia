@@ -3,6 +3,14 @@ import Foundation
 @main
 enum Launch {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == RuntimeBuild.flag {
+            #if DEBUG
+            RuntimeBuild.run(Array(CommandLine.arguments.dropFirst(2)))
+            #else
+            FileHandle.standardError.write(Data("--build-runtime requires a debug build.\n".utf8))
+            exit(1)
+            #endif
+        }
         // A game launch is waiting on this one: post and leave before anything else runs.
         if let parts = NotifyCommand.requested() { NotifyCommand.run(parts) }
         if CommandLine.arguments.dropFirst().first == LaunchProgressCommand.flag {
@@ -59,6 +67,11 @@ enum Launch {
             AppLog.note("command line: \(SetupWinecxCommand.flag)")
             refuseWhileMigrating()
             SetupWinecxCommand.run()
+        }
+        if CommandLine.arguments.dropFirst().contains(SetupArm64Command.flag) {
+            AppLog.note("command line: \(SetupArm64Command.flag)")
+            refuseWhileMigrating()
+            SetupArm64Command.run()
         }
         BridgeplayApp.main()
     }

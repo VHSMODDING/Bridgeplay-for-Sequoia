@@ -142,6 +142,12 @@ betacheck:
 	@if [ ! -f scripts/tests/betacheck.sh ]; then $(call SKIP,betacheck,scripts/tests/betacheck.sh); exit 0; fi; \
 	sh scripts/tests/betacheck.sh
 
+.PHONY: arm64-build-check
+arm64-build-check:
+	@bash scripts/tests/arm64-source.sh
+	@bash scripts/tests/arm64-media-stamp.sh
+	@bash scripts/tests/arm64-engine-output.sh
+
 cicheck:
 	@if [ ! -f scripts/tests/cicheck.sh ]; then $(call SKIP,cicheck,scripts/tests/cicheck.sh); exit 0; fi; \
 	sh scripts/tests/cicheck.sh
@@ -240,6 +246,10 @@ fontlinkcheck:
 hwglcachecheck:
 	@tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	$(CC) -std=c11 -Wall -Wextra -pthread hwgl-shim/tests/cache.c -o "$$tmp/cache-test" && "$$tmp/cache-test"
+
+.PHONY: fallbackcheck
+fallbackcheck:
+	sh dylib/tests/fallbackcheck.sh dylib/feats/compat_run.sh
 
 gamefixescheck:
 	@if [ ! -f dylib/tests/gamefixescheck.sh ]; then $(call SKIP,gamefixescheck,dylib/tests/gamefixescheck.sh); exit 0; fi; \
@@ -996,6 +1006,10 @@ app: stamp-check app-payload $(ICON_CAR)
 	swift build --package-path app -c release
 	rm -rf "$(APP_BUNDLE)"
 	@mkdir -p "$(APP_BUNDLE)/Contents/MacOS" "$(APP_BUNDLE)/Contents/Resources"
+	$(CC) -arch x86_64 -mmacosx-version-min=$(MIN_VER) -O2 -Wall -Wextra helpers/gst-warm.c \
+		-o "$(APP_BUNDLE)/Contents/MacOS/gst-warm"
+	codesign -f -s "$(APP_SIGN_ID)" $(APP_SIGN_FLAGS) -i com.bridgeplay.gst-warm \
+		--entitlements helpers/gst-warm.entitlements "$(APP_BUNDLE)/Contents/MacOS/gst-warm"
 	@if [ -z "$(APP_VERSION)" ] || [ -z "$(APP_BUILD)" ] || [ -z "$(APP_UPSTREAM)" ]; then \
 		echo "dylib/version.h needs BRIDGEPLAY_VERSION, BRIDGEPLAY_BUILD and NOTPROTON_VERSION" >&2; exit 1; fi
 	cp app/Info.plist "$(APP_BUNDLE)/Contents/Info.plist"
@@ -1145,10 +1159,10 @@ steamcanarycheck:
 # scripts/build-local.sh --checks runs this same target, so a local release build
 # and CI gate on one list. Each check runs even when an earlier one failed.
 # overlay-shim-tests is left out: it needs a Metal GPU and real frame timing.
-CI_CHECKS := mincheck l10ncheck \
+CI_CHECKS := mincheck l10ncheck arm64-build-check \
 	sigcheck callscheck np-test-batch-check webpatch-fixtures peicon-fixtures panel-behavior spawn-env \
 	activatecheck breakercheck clientgatecheck pauselistcheck inputmonitorcheck compat-reported-import-check compat-export-check compat-regressions-check compatcheck compatsvc-check quicksettings-check displayratecheck prefixstate-check shortcutcheck launch-shell envcheck \
-	buildcheck settingscheck routecheck bridgecheck envpasscheck prefixnotecheck powernotecheck toolkitnotecheck exitcheck anticheatcheck alertcheck launchprogresscheck warmcheck gamedrivecheck fontlinkcheck launchercheck \
+	buildcheck settingscheck routecheck bridgecheck envpasscheck prefixnotecheck powernotecheck toolkitnotecheck exitcheck anticheatcheck alertcheck launchprogresscheck warmcheck gamedrivecheck fontlinkcheck launchercheck fallbackcheck \
 	seedcheck gamefixescheck hwglcachecheck modloadercheck versioncheck ledgercheck stablecheck betacheck cicheck padcheck mappingscheck sdlaxescheck detourcheck compat-reported-check np-inventory-check steam-launch-options-check benchcheck benchabcheck steamcanarycheck np-native-tests native-shim-tests hwglcheck \
 	app-tests native-installercheck
 

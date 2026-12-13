@@ -41,6 +41,18 @@ struct BridgeplayApp: App {
                     PlayReports.shared.scan()
                     Task { await StarPrompt.shared.check() }
                 }
+                // A "Run With" choice queued while Steam ran is written once Steam quits, not at the next timer tick.
+                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { note in
+                    guard (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
+                        .bundleIdentifier == SteamRepair.valveIdentifier else { return }
+                    Task {
+                        // Steam's helpers can outlive steam_osx for a moment.
+                        for _ in 0..<3 {
+                            try? await Task.sleep(for: .seconds(2))
+                            if await EngineSwitcher.shared.checkQueue() { return }
+                        }
+                    }
+                }
                 .task {
                     PlayReports.shared.scan()
                     await StarPrompt.shared.check()
@@ -95,7 +107,6 @@ struct BridgeplayApp: App {
                 Task {
                     switch pane {
                     case .status, .guide, .gameDefaults, .controllers: await status.refresh()
-                    case .prefixes: await prefixes.load()
                     case .games:
                         await games.load()
                         await prefixes.load()
@@ -103,7 +114,7 @@ struct BridgeplayApp: App {
                 }
             }
             .keyboardShortcut("r", modifiers: .command)
-            .disabled(pane == .status || pane == .guide || pane == .gameDefaults || pane == .controllers ? !status.isIdle : prefixes.isLoading || games.isLoading)
+            .disabled(pane == .games ? prefixes.isLoading || games.isLoading : !status.isIdle)
 
             Divider()
         }
