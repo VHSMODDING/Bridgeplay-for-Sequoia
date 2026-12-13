@@ -5,7 +5,9 @@ publier. Le détail technique de chaque brique reste dans sa doc (liens plus bas
 
 Chaîne des projets : **Bridgeplay for Sequoia** (ce dépôt, VHSMODDING/Bridgeplay-for-Sequoia) est un
 fork de **Bridgeplay** (raymondchins/Bridgeplay), lui-même un fork de **NotProton**
-(NotProtonNot/NotProton). Pas de fusion prévue vers l'amont.
+(NotProtonNot/NotProton). Pas de fusion prévue vers l'amont. Les nouveautés de l'amont sont reprises
+par fusion (`git fetch upstream`, puis `git merge upstream/main` sur une branche) : la 0.7.82 contient
+Bridgeplay 0.7.80.
 
 ## 1. Ce qui a été changé
 
@@ -28,7 +30,9 @@ fork de **Bridgeplay** (raymondchins/Bridgeplay), lui-même un fork de **NotProt
   (`SPARKLE-PRIVATE-KEY-BACKUP.txt`, à côté du dossier du dépôt). **Ne jamais la publier ni la
   committer.** La perdre empêche toute mise à jour des apps déjà installées.
 - L'ancienne clé de l'amont reste seulement pour vérifier les composants graphiques signés par
-  l'amont (`InstallerRelease.encodedComponentsSigningKey`).
+  l'amont (`InstallerRelease.componentsSigningKey`). `InstallerRelease.signingKey` est celle du
+  fork. À chaque fusion de l'amont, vérifier que `signingKey` garde la clé du fork : l'amont y
+  met la sienne.
 - Rapports de jeu et de bug : pas de serveur relais, donc l'app ouvre une issue GitHub préremplie sur
   ce fork (`GitHubIssue.gameReport`, modèles dans `.github/ISSUE_TEMPLATE`). Le partage automatique
   est masqué.
@@ -126,7 +130,8 @@ make -j8 all && make app-payload && make app   # ensuite : dylib, charge utile, 
   `Assets.car` et `Bridgeplay.icns` d'une app Bridgeplay officielle dans `out/icon/`, puis
   `touch out/icon/Assets.car`. C'est la même icône.
 - **Tests Swift :** `swift test` ne marche pas avec cette chaîne d'outils. Construire avec
-  `swift build --build-tests` dans `app/`, puis lancer `swiftpm-testing-helper` (dans la chaîne
+  `swift build --build-tests` dans `app/` (avec le `swift` de la chaîne swift.org 6.4.4 : celui de
+  Xcode 26.3 refuse le SDK 27), puis lancer `swiftpm-testing-helper` (dans la chaîne
   swift.org de `~/Library/Developer/Toolchains`) avec
   `DYLD_FRAMEWORK_PATH=".build/debug:.build/debug/PackageFrameworks:$X/Library/Frameworks"` et
   `DYLD_LIBRARY_PATH="$X/usr/lib:$T/testing:$T"` (X = `Platforms/MacOSX.platform/Developer` de
@@ -155,7 +160,8 @@ make -j8 all && make app-payload && make app   # ensuite : dylib, charge utile, 
    mises à jour ».
 
 Versions publiées : 0.7.77 (build 94), 0.7.78 (95, DXVK 3.2.1), 0.7.79 (96, dgVoodoo2), 0.7.80 (97,
-dgVoodoo2 posé dans les copies de moteur), 0.7.81 (98, dgVoodoo2 dans la liste Graphics).
+dgVoodoo2 posé dans les copies de moteur), 0.7.81 (98, dgVoodoo2 dans la liste Graphics), 0.7.82 (99, fusion de Bridgeplay 0.7.80, l'entrée
+dgVoodoo2 de la liste Graphics devient simplement « dgVoodoo2 »).
 
 Composants hébergés à part (pas « latest ») : `dxvk-metalvulkan-v9.2`. Un nouveau composant se publie
 avec `gh release create <tag> --latest=false`, puis on épingle son sha256 dans le code.
